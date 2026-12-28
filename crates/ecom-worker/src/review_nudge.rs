@@ -25,6 +25,7 @@ use std::time::Duration as StdDuration;
 use anyhow::Result;
 use sqlx::PgPool;
 use tokio::time;
+use units::time::SECS_PER_DAY;
 use uuid::Uuid;
 
 use crate::email_queue::EmailSender;
@@ -44,7 +45,7 @@ pub struct ReviewNudgeConfig {
 impl Default for ReviewNudgeConfig {
     fn default() -> Self {
         Self {
-            interval_secs: 86_400,
+            interval_secs: SECS_PER_DAY,
             unsubscribe_secret: String::new(),
         }
     }
@@ -315,7 +316,7 @@ mod tests {
     #[test]
     fn review_nudge_config_default() {
         let config = ReviewNudgeConfig::default();
-        assert_eq!(config.interval_secs, 86_400);
+        assert_eq!(config.interval_secs, SECS_PER_DAY);
         assert_eq!(config.unsubscribe_secret, "");
     }
 

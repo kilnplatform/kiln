@@ -14,6 +14,7 @@ use chrono::Utc;
 use ecom_core::CoreError;
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
+use units::time;
 use uuid::Uuid;
 
 /// Access token time-to-live in seconds (15 minutes).
@@ -26,7 +27,10 @@ pub const REFRESH_TOKEN_TTL_SECS: i64 = 604_800;
 pub const PASSWORD_RESET_TTL_SECS: i64 = 900;
 
 /// Email-verification token time-to-live in seconds (24 hours).
-pub const EMAIL_VERIFICATION_TTL_SECS: i64 = 86_400;
+// cast: `units::time` consts are `u64`; these TTLs feed chrono
+// `Duration::seconds(i64)` call sites, and 86_400 trivially fits `i64`.
+#[allow(clippy::cast_possible_wrap)]
+pub const EMAIL_VERIFICATION_TTL_SECS: i64 = time::SECS_PER_DAY as i64;
 
 /// Step-up ("sudo") elevation time-to-live in seconds (5 minutes).
 pub const STEP_UP_TTL_SECS: i64 = 300;
@@ -52,7 +56,9 @@ pub const TOKEN_TYPE_EMAIL_CHANGE: &str = "email_change";
 pub const TOKEN_TYPE_REVIEW_TICKET: &str = "review_ticket";
 
 /// Email-change confirmation token time-to-live in seconds (24 hours).
-pub const EMAIL_CHANGE_TTL_SECS: i64 = 86_400;
+// cast: same `u64` → `i64` reason as [`EMAIL_VERIFICATION_TTL_SECS`].
+#[allow(clippy::cast_possible_wrap)]
+pub const EMAIL_CHANGE_TTL_SECS: i64 = time::SECS_PER_DAY as i64;
 
 /// Resolved signing secrets, one per token purpose.
 ///

@@ -32,6 +32,7 @@ use rust_decimal::prelude::ToPrimitive;
 use sqlx::PgPool;
 use std::time::Duration as StdDuration;
 use tokio::time;
+use units::time::SECS_PER_DAY;
 
 use crate::email_queue::EmailSender;
 use crate::feature_check::is_cycle_enabled;
@@ -58,7 +59,7 @@ pub struct ReorderReminderConfig {
 impl Default for ReorderReminderConfig {
     fn default() -> Self {
         Self {
-            interval_secs: 86_400,
+            interval_secs: SECS_PER_DAY,
             unsubscribe_secret: String::new(),
             discount_pct: Decimal::new(20, 0),
             promo_valid_days: 30,
@@ -427,7 +428,7 @@ mod tests {
     #[test]
     fn reorder_reminder_config_default() {
         let config = ReorderReminderConfig::default();
-        assert_eq!(config.interval_secs, 86_400);
+        assert_eq!(config.interval_secs, SECS_PER_DAY);
         assert_eq!(config.unsubscribe_secret, "");
         assert_eq!(config.discount_pct, Decimal::new(20, 0));
         assert_eq!(config.promo_valid_days, 30);

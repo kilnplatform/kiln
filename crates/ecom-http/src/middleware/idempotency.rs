@@ -37,6 +37,7 @@ use axum::response::{IntoResponse, Response};
 use dashmap::DashMap;
 use ecom_core::CoreError;
 use sha2::{Digest, Sha256};
+use units::limits;
 
 /// Header clients use to opt a request into idempotent replay.
 pub const IDEMPOTENCY_KEY_HEADER: HeaderName = HeaderName::from_static("idempotency-key");
@@ -47,7 +48,7 @@ pub const IDEMPOTENCY_REPLAYED_HEADER: HeaderName = HeaderName::from_static("ide
 const TTL: Duration = Duration::from_hours(24);
 /// Largest request body fingerprinted (matches the app's 5MB body limit
 /// with headroom; JSON intake is orders of magnitude smaller).
-const MAX_REQUEST_BODY: usize = 5 * 1024 * 1024;
+const MAX_REQUEST_BODY: usize = 5 * limits::MIB;
 /// Largest response body cached for replay.
 const MAX_CACHED_RESPONSE: usize = 64 * 1024;
 /// Longest accepted key (defensive — keys are client-chosen strings).

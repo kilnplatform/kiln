@@ -14,12 +14,13 @@ use media_kit::sniff;
 use media_kit::variants::{Variant, VariantSet};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
+use units::bytes;
 use uuid::Uuid;
 
 use crate::middleware::auth::RequireAdminOrManager;
 use crate::state::AppState;
 
-const MAX_FILE_SIZE: u64 = 5 * 1024 * 1024;
+const MAX_FILE_SIZE: u64 = 5 * bytes::MIB;
 const MAX_FILES: usize = 10;
 const UPLOAD_BASE: &str = "uploads/products";
 const WEBP_QUALITY: f32 = 80.0;

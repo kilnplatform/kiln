@@ -3502,6 +3502,7 @@ dependencies = [
  "tokio",
  "totp-rs",
  "tracing",
+ "units-kit",
  "url",
  "uuid",
  "webauthn-rs",
@@ -3679,6 +3680,7 @@ dependencies = [
  "tracing",
  "tracing-opentelemetry",
  "tracing-subscriber",
+ "units-kit",
  "url",
  "utoipa",
  "uuid",
@@ -3843,6 +3845,7 @@ dependencies = [
  "sqlx",
  "tokio",
  "tracing",
+ "units-kit",
  "uuid",
  "webhookkit",
  "worker-kit",
@@ -4988,7 +4991,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b1e4910d3a9137442723dfb772c32dc10674c4181ca078d2fd227cd5dce9db0"
 dependencies = [
  "bincode",
- "derive_more 1.0.0",
+ "derive_more 2.1.1",
  "iai-callgrind-macros",
  "iai-callgrind-runner",
 ]
@@ -4999,7 +5002,7 @@ version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4d03775318d3f9f01b39ac6612b01464006dc397a654a89dd57df2fd34fb68c3"
 dependencies = [
- "derive_more 1.0.0",
+ "derive_more 2.1.1",
  "proc-macro-error2",
  "proc-macro2",
  "quote",
@@ -10243,6 +10246,12 @@ name = "unicode-xid"
 version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
+
+[[package]]
+name = "units-kit"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fd09977bf8681f7d31791eb30f836dcbaf962f976dcedbe735f6d298dfe728d"
 
 [[package]]
 name = "universal-hash"

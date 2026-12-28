@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use std::time::Duration as StdDuration;
 use tokio::time;
+use units::time::SECS_PER_DAY;
 use uuid::Uuid;
 
 /// ECHA public substance-search endpoint.
@@ -42,7 +43,7 @@ pub struct RegulatoryScanConfig {
 impl Default for RegulatoryScanConfig {
     fn default() -> Self {
         Self {
-            interval_secs: 86_400,
+            interval_secs: SECS_PER_DAY,
             enabled: false,
         }
     }
@@ -398,7 +399,7 @@ mod tests {
     #[test]
     fn regulatory_scan_config_default() {
         let config = RegulatoryScanConfig::default();
-        assert_eq!(config.interval_secs, 86_400);
+        assert_eq!(config.interval_secs, SECS_PER_DAY);
         assert!(!config.enabled);
     }
 

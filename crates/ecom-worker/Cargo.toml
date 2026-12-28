@@ -17,6 +17,8 @@ worker-kit = { version = "=0.3.2" }
 # Direct dep: the sink constructs its own supervisor's ShutdownGuard
 # (process-level graceful shutdown wiring stays with the binaries).
 shutdown-kit = { version = "=0.3.3" }
+# Estate crate (dogfood): unit literals (SECS_PER_DAY) instead of bare numbers.
+units-kit = "0.2"
 tokio = { workspace = true }
 reqwest = { workspace = true }
 tracing.workspace = true

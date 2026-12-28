@@ -9,6 +9,7 @@ use axum::{
     routing::{delete, get, patch, post, put},
 };
 use tower_http::compression::predicate::Predicate as _;
+use units::limits;
 
 mod activity;
 mod admin_abandoned_carts;
@@ -164,7 +165,7 @@ pub fn routes(state: AppState) -> Router<AppState> {
         // Reject absurd bodies before buffering (matches the 5 MB
         // fingerprint ceiling in the idempotency guard).
         .layer(tower_http::limit::RequestBodyLimitLayer::new(
-            5 * 1024 * 1024,
+            5 * limits::MIB,
         ))
         // Request ID generation + echo. Downstream logging picks the
         // header up for cross-service correlation.

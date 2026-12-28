@@ -6,6 +6,7 @@
 //! starts accepting traffic.
 
 use clap::Parser;
+use units::time;
 
 /// KP e-commerce API server configuration.
 ///
@@ -382,7 +383,7 @@ pub struct Config {
     pub regulatory_scan_enabled: bool,
 
     /// Interval in seconds for the regulatory scanner worker. Default: 86400 (24h).
-    #[arg(long, env = "REGULATORY_SCAN_INTERVAL_SECS", default_value_t = 86_400)]
+    #[arg(long, env = "REGULATORY_SCAN_INTERVAL_SECS", default_value_t = time::SECS_PER_DAY)]
     pub regulatory_scan_interval_secs: u64,
 
     // ── B2B Purchase Orders ───────────────────────────────────────

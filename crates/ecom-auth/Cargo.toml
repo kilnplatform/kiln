@@ -34,6 +34,8 @@ base64 = { workspace = true }
 tracing = { workspace = true }
 anyhow = { workspace = true }
 zeroize = { workspace = true }
+# Estate crate (dogfood): unit literals (SECS_PER_DAY) instead of bare numbers.
+units-kit = "0.2"
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt"] }
