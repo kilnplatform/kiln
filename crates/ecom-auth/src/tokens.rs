@@ -17,6 +17,22 @@ use serde::{Deserialize, Serialize};
 use units::time;
 use uuid::Uuid;
 
+/// HMAC signing key.
+///
+/// jsonwebtoken 12 rejects empty HMAC secrets at construction (upstream
+/// hardening for the Marvin-attack chain). [`Secrets::validate_strength`]
+/// enforces a 32-byte minimum before any key is built, so an error here can
+/// only stem from a caller bypassing the resolver; map it to
+/// [`CoreError::Internal`] like every other minting failure.
+fn encoding_key(secret: &str) -> Result<EncodingKey, CoreError> {
+    EncodingKey::from_secret(secret.as_bytes()).map_err(|e| CoreError::Internal(e.into()))
+}
+
+/// HMAC verification key (see [`encoding_key`]).
+fn decoding_key(secret: &str) -> Result<DecodingKey, CoreError> {
+    DecodingKey::from_secret(secret.as_bytes()).map_err(|e| CoreError::Internal(e.into()))
+}
+
 /// Access token time-to-live in seconds (15 minutes).
 pub const ACCESS_TOKEN_TTL_SECS: i64 = 900;
 
@@ -214,12 +230,8 @@ pub fn generate_access_token(
         fam: claims.fam.clone(),
         ..claims.clone()
     };
-    encode(
-        &Header::default(),
-        &c,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|e| CoreError::Internal(e.into()))
+    encode(&Header::default(), &c, &encoding_key(secret)?)
+        .map_err(|e| CoreError::Internal(e.into()))
 }
 
 /// Generate a refresh token bound to a session and family.
@@ -239,12 +251,8 @@ pub fn generate_refresh_token(
         fam: Some(family.to_string()),
         ..claims.clone()
     };
-    encode(
-        &Header::default(),
-        &c,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|e| CoreError::Internal(e.into()))
+    encode(&Header::default(), &c, &encoding_key(secret)?)
+        .map_err(|e| CoreError::Internal(e.into()))
 }
 
 /// Validate an access token.
@@ -256,12 +264,8 @@ pub fn validate_access_token(
     secret: &str,
     allow_legacy: bool,
 ) -> Result<Claims, CoreError> {
-    let data = decode::<Claims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map_err(|_| CoreError::Unauthorized)?;
+    let data = decode::<Claims>(token, &decoding_key(secret)?, &Validation::default())
+        .map_err(|_| CoreError::Unauthorized)?;
     match data.claims.typ.as_deref() {
         Some(TOKEN_TYPE_ACCESS) => Ok(data.claims),
         None if allow_legacy => Ok(data.claims),
@@ -271,12 +275,8 @@ pub fn validate_access_token(
 
 /// Validate a refresh token (never accepts access or legacy tokens).
 pub fn validate_refresh_token(token: &str, secret: &str) -> Result<Claims, CoreError> {
-    let data = decode::<Claims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map_err(|_| CoreError::Unauthorized)?;
+    let data = decode::<Claims>(token, &decoding_key(secret)?, &Validation::default())
+        .map_err(|_| CoreError::Unauthorized)?;
     if data.claims.typ.as_deref() != Some(TOKEN_TYPE_REFRESH) {
         return Err(CoreError::Unauthorized);
     }
@@ -305,12 +305,8 @@ pub fn generate_password_reset_token(user_id: &str, secret: &str) -> Result<Stri
         iat: now,
         purpose: TOKEN_TYPE_PASSWORD_RESET.to_string(),
     };
-    encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|e| CoreError::Internal(e.into()))
+    encode(&Header::default(), &claims, &encoding_key(secret)?)
+        .map_err(|e| CoreError::Internal(e.into()))
 }
 
 /// Validate a password-reset JWT, enforcing the purpose claim.
@@ -322,18 +318,16 @@ pub fn validate_password_reset_token(
     token: &str,
     secret: &str,
 ) -> Result<PasswordResetClaims, CoreError> {
-    let data = decode::<PasswordResetClaims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map_err(|e| {
-        if matches!(e.kind(), jsonwebtoken::errors::ErrorKind::ExpiredSignature) {
-            CoreError::Validation("This reset link has expired. Please request a new one.".into())
-        } else {
-            CoreError::Unauthorized
-        }
-    })?;
+    let data = decode::<PasswordResetClaims>(token, &decoding_key(secret)?, &Validation::default())
+        .map_err(|e| {
+            if matches!(e.kind(), jsonwebtoken::errors::ErrorKind::ExpiredSignature) {
+                CoreError::Validation(
+                    "This reset link has expired. Please request a new one.".into(),
+                )
+            } else {
+                CoreError::Unauthorized
+            }
+        })?;
     if data.claims.purpose != TOKEN_TYPE_PASSWORD_RESET {
         return Err(CoreError::Unauthorized);
     }
@@ -362,12 +356,8 @@ pub fn generate_email_verification_token(user_id: &str, secret: &str) -> Result<
         iat: now,
         purpose: TOKEN_TYPE_EMAIL_VERIFICATION.to_string(),
     };
-    encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|e| CoreError::Internal(e.into()))
+    encode(&Header::default(), &claims, &encoding_key(secret)?)
+        .map_err(|e| CoreError::Internal(e.into()))
 }
 
 /// Validate an email-verification JWT, enforcing the purpose claim.
@@ -375,12 +365,9 @@ pub fn validate_email_verification_token(
     token: &str,
     secret: &str,
 ) -> Result<EmailVerificationClaims, CoreError> {
-    let data = decode::<EmailVerificationClaims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map_err(|_| CoreError::Unauthorized)?;
+    let data =
+        decode::<EmailVerificationClaims>(token, &decoding_key(secret)?, &Validation::default())
+            .map_err(|_| CoreError::Unauthorized)?;
     if data.claims.purpose != TOKEN_TYPE_EMAIL_VERIFICATION {
         return Err(CoreError::Unauthorized);
     }
@@ -409,22 +396,14 @@ pub fn generate_step_up_token(user_id: &str, secret: &str) -> Result<String, Cor
         iat: now,
         purpose: TOKEN_TYPE_STEP_UP.to_string(),
     };
-    encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|e| CoreError::Internal(e.into()))
+    encode(&Header::default(), &claims, &encoding_key(secret)?)
+        .map_err(|e| CoreError::Internal(e.into()))
 }
 
 /// Validate a step-up JWT, enforcing the purpose claim.
 pub fn validate_step_up_token(token: &str, secret: &str) -> Result<StepUpClaims, CoreError> {
-    let data = decode::<StepUpClaims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map_err(|_| CoreError::Unauthorized)?;
+    let data = decode::<StepUpClaims>(token, &decoding_key(secret)?, &Validation::default())
+        .map_err(|_| CoreError::Unauthorized)?;
     if data.claims.purpose != TOKEN_TYPE_STEP_UP {
         return Err(CoreError::Unauthorized);
     }
@@ -466,12 +445,8 @@ pub fn generate_email_change_token(
         purpose: TOKEN_TYPE_EMAIL_CHANGE.to_string(),
         typ: Some(TOKEN_TYPE_EMAIL_CHANGE.to_string()),
     };
-    encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|e| CoreError::Internal(e.into()))
+    encode(&Header::default(), &claims, &encoding_key(secret)?)
+        .map_err(|e| CoreError::Internal(e.into()))
 }
 
 /// Validate an email-change JWT, enforcing the purpose claim.
@@ -479,12 +454,8 @@ pub fn validate_email_change_token(
     token: &str,
     secret: &str,
 ) -> Result<EmailChangeClaims, CoreError> {
-    let data = decode::<EmailChangeClaims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map_err(|_| CoreError::Unauthorized)?;
+    let data = decode::<EmailChangeClaims>(token, &decoding_key(secret)?, &Validation::default())
+        .map_err(|_| CoreError::Unauthorized)?;
     if data.claims.purpose != TOKEN_TYPE_EMAIL_CHANGE {
         return Err(CoreError::Unauthorized);
     }
@@ -522,22 +493,14 @@ pub fn generate_review_ticket(order_id: &str, secret: &str) -> Result<String, Co
         iat: now,
         purpose: TOKEN_TYPE_REVIEW_TICKET.to_string(),
     };
-    encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|e| CoreError::Internal(e.into()))
+    encode(&Header::default(), &claims, &encoding_key(secret)?)
+        .map_err(|e| CoreError::Internal(e.into()))
 }
 
 /// Validate a review-ticket JWT, enforcing the purpose claim.
 pub fn validate_review_ticket(token: &str, secret: &str) -> Result<ReviewTicketClaims, CoreError> {
-    let data = decode::<ReviewTicketClaims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map_err(|_| CoreError::Unauthorized)?;
+    let data = decode::<ReviewTicketClaims>(token, &decoding_key(secret)?, &Validation::default())
+        .map_err(|_| CoreError::Unauthorized)?;
     if data.claims.purpose != TOKEN_TYPE_REVIEW_TICKET {
         return Err(CoreError::Unauthorized);
     }
@@ -584,12 +547,8 @@ pub fn generate_mfa_pending_token(
         purpose: TOKEN_TYPE_MFA_PENDING.to_string(),
         typ: Some(TOKEN_TYPE_MFA_PENDING.to_string()),
     };
-    encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|e| CoreError::Internal(e.into()))
+    encode(&Header::default(), &claims, &encoding_key(secret)?)
+        .map_err(|e| CoreError::Internal(e.into()))
 }
 
 /// Validate a pending-login JWT, enforcing the purpose claim.
@@ -597,12 +556,8 @@ pub fn validate_mfa_pending_token(
     token: &str,
     secret: &str,
 ) -> Result<MfaPendingClaims, CoreError> {
-    let data = decode::<MfaPendingClaims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map_err(|_| CoreError::Unauthorized)?;
+    let data = decode::<MfaPendingClaims>(token, &decoding_key(secret)?, &Validation::default())
+        .map_err(|_| CoreError::Unauthorized)?;
     if data.claims.purpose != TOKEN_TYPE_MFA_PENDING {
         return Err(CoreError::Unauthorized);
     }
@@ -681,7 +636,7 @@ mod tests {
                 iat: now,
                 ..base_claims()
             },
-            &EncodingKey::from_secret(SECRET.as_bytes()),
+            &EncodingKey::from_secret(SECRET.as_bytes()).unwrap(),
         )
         .unwrap();
         assert!(validate_access_token(&legacy, SECRET, true).is_ok());

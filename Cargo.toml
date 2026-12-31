@@ -88,7 +88,11 @@ chrono = { version = "0.4", features = ["serde"] }
 rust_decimal = { version = "1.37", features = ["serde", "serde-str"] }
 
 # Auth
-jsonwebtoken = "9.3"
+# RUSTSEC-2023-0071 (rsa>=0.10), RUSTSEC-2026-0387 (crypto-bigint>=0.7.6 via
+# p256 ^0.14), RUSTSEC-2026-0620 (curve25519-dalek>=5.1 via ed25519-dalek ^3):
+# jsonwebtoken 12 + the rust_crypto backend pull exactly the fixed chain.
+# rust_crypto auto-provides the default CryptoProvider (only backend feature set).
+jsonwebtoken = { version = "12.0", features = ["rust_crypto"] }
 argon2 = { version = "0.5", features = ["std"] }
 totp-rs = { version = "5.7", features = ["gen_secret", "otpauth"] }
 webauthn-rs = { version = "0.5", features = ["danger-allow-state-serialisation"] }
@@ -127,8 +131,9 @@ hex = "0.4"
 # Base58 encoding (Tron/Solana addresses)
 bs58 = "0.5"
 
-# Ed25519 (Solana key derivation)
-ed25519-dalek = { version = "2.1", features = ["rand_core", "zeroize"] }
+# Ed25519 (Solana key derivation) — v3 aligns with jsonwebtoken 12's rust_crypto
+# backend (ed25519-dalek ^3 / curve25519-dalek ^5.1); APIs unchanged for our use.
+ed25519-dalek = { version = "3", features = ["rand_core", "zeroize"] }
 
 # Observability
 tracing = "0.1"
