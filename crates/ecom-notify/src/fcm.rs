@@ -7,7 +7,7 @@
 //! - `FCM_PROJECT_ID` — Firebase project ID
 //! - `FCM_SERVICE_ACCOUNT_KEY` — JSON service account key (inline or file path)
 //!
-//! The adapter fetches an OAuth2 access token using the service account
+//! The adapter fetches an `OAuth2` access token using the service account
 //! credentials and caches it for the token lifetime.
 
 use anyhow::{Context, Result};
@@ -20,7 +20,7 @@ use super::{Platform, PushMessage, PushOutcome, PushPort, PushTarget};
 pub struct FcmAdapter {
     client: reqwest::Client,
     project_id: String,
-    /// Cached OAuth2 access token and its expiry time.
+    /// Cached `OAuth2` access token and its expiry time.
     access_token: tokio::sync::RwLock<Option<(String, std::time::Instant)>>,
 }
 
@@ -57,8 +57,13 @@ impl FcmAdapter {
         {
             let cache = self.access_token.read().await;
             if let Some((token, expires_at)) = cache.as_ref() {
-                if std::time::Instant::now() < *expires_at - std::time::Duration::from_secs(60) {
-                    return Ok(token.clone());
+                // Refresh 60s before expiry; treat a sub-60s lifetime (checked
+                // subtraction underflows on the `Instant` epoch edge) as expired.
+                if let Some(refresh_at) = expires_at.checked_sub(std::time::Duration::from_secs(60))
+                {
+                    if std::time::Instant::now() < refresh_at {
+                        return Ok(token.clone());
+                    }
                 }
             }
         }
@@ -75,7 +80,7 @@ impl FcmAdapter {
         Ok(token)
     }
 
-    /// Refresh the OAuth2 access token using the service account key.
+    /// Refresh the `OAuth2` access token using the service account key.
     async fn refresh_access_token(&self) -> Result<String> {
         let service_account_key = std::env::var("FCM_SERVICE_ACCOUNT_KEY")
             .context("FCM_SERVICE_ACCOUNT_KEY must be set")?;
@@ -95,7 +100,7 @@ impl FcmAdapter {
             .as_str()
             .context("Missing client_email in service account key")?;
 
-        // Create a JWT for the OAuth2 token exchange.
+        // Create a JWT for the `OAuth2` token exchange.
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
@@ -193,7 +198,7 @@ impl PushPort for FcmAdapter {
     }
 }
 
-/// Create a signed JWT for Google OAuth2 token exchange.
+/// Create a signed JWT for Google `OAuth2` token exchange.
 ///
 /// Uses the service account's RSA private key to sign the JWT via `jsonwebtoken`.
 fn create_jwt(sa: &serde_json::Value, payload: &serde_json::Value) -> Result<String> {
